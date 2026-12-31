@@ -13,7 +13,11 @@
   <body>
     <div id="root"></div>
     <!-- Maturiťák: adresa školního AI prostředníka (viz worker/NAVOD.md). Prázdné = každý zadá vlastní klíč. -->
-    <script>window.MATURITAK_PROXY = '';</script>
-    <script src="app.js"></script>
+    <script>window.MATURITAK_PROXY = ''; if (/^#(access_token|error|refresh_token)=/.test(location.hash)) history.replaceState(null, '', location.pathname);</script>
+    <link rel="stylesheet" href="study.css">
+    <script src="supabase.js"></script>
+    <script src="cloud.js"></script>
+    <script src="study.js"></script>
+    <script src="app.js?v=27-2"></script>
   </body>
 </html>

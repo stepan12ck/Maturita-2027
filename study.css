@@ -1,0 +1,229 @@
+#shelf,
+.m27,
+#m27open {
+  --ink: #172d42;
+  --paper: #fff;
+  --line: #cbd9df;
+  --muted: #506273;
+  --tint: #edf5f5;
+  --brand: #086961;
+  color: var(--ink);
+  font:
+    500 15px/1.5 system-ui,
+    sans-serif;
+}
+.dark :is(#shelf, .m27, #m27open) {
+  --ink: #e7f2fe;
+  --paper: #111e31;
+  --line: #31435a;
+  --muted: #afc3d6;
+  --tint: #1b3042;
+  --brand: #73e2c5;
+  color-scheme: dark;
+}
+#shelf,
+.m27 {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+#shelf {
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-left: 5px solid var(--brand);
+}
+#shelf strong,
+.m27 h2 {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  font-weight: 750;
+}
+.m27 {
+  margin: auto;
+  padding: 0;
+  width: min(860px, 96vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 70px #00142755;
+}
+.m27::backdrop {
+  background: #031321a6;
+  backdrop-filter: blur(4px);
+}
+.m27 header {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 3;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.m27 section {
+  padding: 22px;
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.m27 nav,
+.m27 .row27,
+#shelf div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.m27 nav {
+  flex-wrap: nowrap;
+  overflow: auto;
+  padding: 6px 1px;
+}
+.m27 nav button {
+  white-space: nowrap;
+  border: 0;
+}
+.m27 article {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.m27 :is(p, small),
+#shelf small {
+  color: var(--muted);
+  white-space: pre-line;
+  font-size: 14px;
+}
+.m27 :is(h3, strong) {
+  font-weight: 730;
+  font-size: 17px;
+}
+.m27 h4,
+#shelf b {
+  color: var(--brand);
+  font-weight: 740;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.m27 :is(select, input, textarea, button),
+#shelf button,
+#m27open {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 11px;
+  padding: 9px 13px;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+.m27 :is(input, textarea) {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.m27 textarea {
+  min-height: 110px;
+}
+.m27 button,
+#shelf button,
+#m27open {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.m27 button:hover,
+#shelf button:hover {
+  background: var(--tint);
+}
+.m27 button.on,
+#shelf button.on,
+#m27open {
+  color: var(--paper);
+  background: var(--brand);
+}
+.m27 button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.m27 .grid27 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px;
+}
+.m27 .stat27 {
+  background: var(--tint);
+  padding: 13px;
+  border-radius: 12px;
+}
+.m27 .stat27 b {
+  font-size: 24px;
+  display: block;
+}
+.m27 progress {
+  width: 100%;
+  accent-color: var(--brand);
+}
+.m27 .read27 {
+  font:
+    400 1.15rem/1.85 Georgia,
+    serif;
+  white-space: pre-line;
+  max-width: 64ch;
+  margin: auto;
+}
+.m27 #msg:not(:empty) {
+  padding: 10px 20px;
+  background: var(--tint);
+  color: var(--brand);
+  white-space: pre-line;
+}
+#m27open {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 38;
+  box-shadow: 0 3px 14px #0002;
+}
+.m27[open] audio {
+  max-width: 100%;
+  width: 100%;
+}
+.m27 :focus-visible,
+#shelf :focus-visible {
+  outline: 3px solid #2895da;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .m27 {
+    width: 100%;
+    max-width: 100%;
+    max-height: 100dvh;
+    border-radius: 14px;
+  }
+  .m27 section,
+  .m27 header,
+  #shelf {
+    padding: 12px;
+  }
+  .m27 button,
+  #shelf button {
+    padding: 10px;
+  }
+  .m27 h2 {
+    font-size: 18px;
+  }
+  #m27open {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  body:has(.m27[open]) {
+    overflow: hidden;
+  }
+}
