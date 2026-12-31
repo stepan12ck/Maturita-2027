@@ -1,0 +1,48 @@
+name: Maturita 2027
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assemble site and check Czech voice models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir site
+          cp -r index.html app.js style.css materialy hlasy site/
+          cd site/hlasy
+          restore() {
+            local name="$1.js"
+            if [[ -f "$name.part00" ]]; then
+              cat "$name".part?? > "$name"
+              test "$(git hash-object "$name")" = "$2"
+              rm -- "$name".part??
+            fi
+            test -s "$name"
+          }
+          restore base f7279d0baee3bfc11d98d5656b5d49214372f070
+          restore jirka 532878e8575c8063bbc7fc651ccd74c2e0ff6ed1
+          restore kasandra 3456eb4dc861e389f47d336d721627326ead34d9
+          restore kasandra_v3 262bf7d0bec2ed4a1d226ef54502501a81739d85
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5
