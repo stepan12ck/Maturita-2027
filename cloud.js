@@ -35,7 +35,7 @@ window.M27cloud = ({
     rev = 0,
     base = "",
     active = true,
-    busy = false,
+    syncing = null,
     conflict = null,
     linked = false,
     state = "Místní režim",
@@ -84,58 +84,94 @@ window.M27cloud = ({
     localStorage.setItem(marker(), JSON.stringify({ rev, base }));
     status("Synchronizováno · verze " + rev);
   }
-  async function sync(manual = false) {
+  function sync(manual = false) {
+    if (syncing) return syncing;
+    syncing = runSync(manual).finally(() => { syncing = null; });
+    return syncing;
+  }
+  async function runSync(manual) {
     if (
       !active ||
       !user ||
-      busy ||
       (!linked && !manual) ||
       (conflict && !manual)
     )
       return;
-    busy = true;
-    try {
-      const id = user.id,
-        p = snapshot(),
-        hash = await fingerprint(p.data),
-        remote = await send(
-          db.from("study_progress").select("rev").eq("uid", id).maybeSingle(),
-        );
+    const id = user.id,
+      p = snapshot(),
+      hash = await fingerprint(p.data),
+      remote = await send(
+        db.from("study_progress").select("rev").eq("uid", id).maybeSingle(),
+      );
+    if (!active || user?.id !== id) return;
+    if (remote && (!linked || remote.rev !== rev)) {
+      let full = await send(
+        db.from("study_progress").select("*").eq("uid", id).single(),
+      );
       if (!active || user?.id !== id) return;
-      if (remote && (!linked || remote.rev !== rev)) {
-        let full = await send(
-          db.from("study_progress").select("*").eq("uid", id).single(),
-        );
-        if (!active || user?.id !== id) return;
-        let valid = validate(JSON.stringify(full.payload)),
-          h = await fingerprint(valid);
-        if (h === hash) return mark(full.rev, h);
-        conflict = { ...full, hash: h };
-        status("Na jiném zařízení je další verze. Otevři Účet pro porovnání.");
-        if (manual) preview(JSON.stringify(full.payload), true);
-        else if ($("cloudState")) refresh();
-        return;
-      }
-      if (!remote || hash !== base) {
-        const values = { payload: p, rev: (remote?.rev || 0) + 1 };
-        let res = await send(
-          (remote
-            ? db
-                .from("study_progress")
-                .update(values)
-                .eq("uid", id)
-                .eq("rev", rev)
-            : db.from("study_progress").insert(values)
-          )
-            .select("rev")
-            .maybeSingle(),
-        );
-        if (!res) throw Error("Změna na jiném zařízení. Zkus porovnání znovu.");
-        if (active && user?.id === id) mark(res.rev, hash);
-      } else status("Synchronizováno · verze " + rev);
-    } finally {
-      busy = false;
+      let valid = validate(JSON.stringify(full.payload)),
+        h = await fingerprint(valid);
+      if (h === hash) return mark(full.rev, h);
+      conflict = { ...full, hash: h };
+      status("Na jiném zařízení je další verze. Otevři Účet pro porovnání.");
+      if (manual) preview(JSON.stringify(full.payload), true);
+      else if ($("cloudState")) refresh();
+      return;
     }
+    if (!remote || hash !== base) {
+      const values = { payload: p, rev: (remote?.rev || 0) + 1 };
+      let res = await send(
+        (remote
+          ? db
+              .from("study_progress")
+              .update(values)
+              .eq("uid", id)
+              .eq("rev", rev)
+          : db.from("study_progress").insert(values)
+        )
+          .select("rev")
+          .maybeSingle(),
+      );
+      if (!res) throw Error("Změna na jiném zařízení. Zkus porovnání znovu.");
+      if (active && user?.id === id) mark(res.rev, hash);
+    } else status("Synchronizováno · verze " + rev);
+  }
+  async function bounded(operation) {
+    let handle;
+    try {
+      return await Promise.race([
+        operation,
+        new Promise((_, reject) => {
+          handle = setTimeout(() => reject(Error("Čas vypršel")), 5000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(handle);
+    }
+  }
+  async function signOut() {
+    if (linked || syncing) {
+      try {
+        await bounded((async () => {
+          if (syncing) await syncing;
+          await sync();
+          if (conflict) throw Error("Odlišné verze");
+        })());
+      } catch {
+        if (!confirm("Poslední změny možná zůstaly pouze na tomto zařízení. Opravdu se chceš odhlásit?"))
+          return false;
+      }
+    }
+    active = false;
+    clearInterval(timer);
+    if (user || sessionStorage.getItem(storageKey)) {
+      try {
+        await bounded(send(db.auth.signOut({ scope: "local" })));
+      } catch {
+        alert("Odhlášení na serveru se nepodařilo potvrdit. Přihlášení v této kartě se ukončí.");
+      }
+    }
+    return true;
   }
   function accept(mode) {
     if (!conflict) throw Error("Otevři znovu účet a porovnej verze.");
@@ -265,7 +301,6 @@ window.M27cloud = ({
           ),
           button("backup", "Zálohy"),
           button("team", "Třída"),
-          op("logout", "Odhlásit online"),
         ) +
         (linked ? op("unlink", "Vypnout synchronizaci") : "")
       );
@@ -511,23 +546,6 @@ window.M27cloud = ({
         await init();
         return;
       }
-      if (a === "logout") {
-        await send(db.auth.signOut({ scope: "local" }));
-        if (profile.startsWith("online:")) {
-          sessionStorage.removeItem("m27-online");
-          location.reload();
-          return;
-        }
-        user = me = conflict = null;
-        linked = false;
-        rev = 0;
-        base = "";
-        lessons([]);
-        posts = matches = members = scores = [];
-        duel = null;
-        refresh();
-        return;
-      }
       if (a === "unlink") {
         localStorage.removeItem(marker());
         linked = false;
@@ -626,6 +644,7 @@ window.M27cloud = ({
   }
   return {
     action,
+    signOut,
     view,
     accept,
     changed() {},

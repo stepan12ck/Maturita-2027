@@ -63,7 +63,7 @@
   dialog.className = "m27";
   dialog.setAttribute("aria-label", "Moje studium");
   dialog.innerHTML =
-    '<header><div class="row27"><h2 style="flex:1">Moje studium</h2>' +
+    '<header><div class="row27"><h2 style="flex:1">Moje studium</h2><span id="exit27"></span>' +
     button("close", "Zavřít ×") +
     '</div><nav></nav><div id="msg" role="status"></div></header><section id="pane27"></section>';
   open.id = "m27open";
@@ -173,6 +173,51 @@
         JSON.stringify(api.details(t)?.quiz || []),
       ].join(" "),
     }));
+  }
+  function clearSession() {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key.startsWith("m27-session:") || key.startsWith("m27-login-temp") ||
+          ["m27-online", "m27-welcome", "maturita-session-v1"].includes(key))
+        sessionStorage.removeItem(key);
+    }
+  }
+  // Keep the current tab on refresh, including the reload after online sign-in.
+  // Never reuse a previous visit's guest choice or a copied tab's credentials.
+  function resumeSession() {
+    L.removeItem("maturita-session-v1");
+    const navigation = performance.getEntriesByType?.("navigation")[0];
+    if (navigation?.type === "navigate" || (!navigation && performance.navigation?.type === 0)) {
+      clearSession();
+      return;
+    }
+    const name = sessionStorage.getItem("m27-online");
+    if (!name) return sessionStorage.getItem("maturita-session-v1");
+    try {
+      const session = JSON.parse(sessionStorage.getItem("m27-session:" + name));
+      if (session?.user?.id && name === "online:" + session.user.id && session.refresh_token)
+        return name;
+    } catch {}
+    clearSession();
+  }
+  let leaving = false;
+  async function endSession() {
+    if (leaving) return false;
+    leaving = true;
+    try {
+      if (server && !(await server.signOut())) return false;
+      if (dialog.open) dialog.close();
+      server?.disconnect();
+      server = null;
+      clearSession();
+      history.replaceState(null, "", location.pathname + location.search);
+      $("pane27").replaceChildren();
+      $("exit27").replaceChildren();
+      dialog.querySelector("nav").replaceChildren();
+      notice("");
+      return true;
+    } finally {
+      leaving = false;
+    }
   }
   function online() {
     server?.disconnect();
@@ -1100,6 +1145,7 @@
     if ($("audio27")?.src) $("audio27").pause();
   }
   function render() {
+    $("exit27").innerHTML = button("logout", profile ? "Odhlásit se" : "Ukončit režim hosta");
     dialog.querySelector("nav").innerHTML = Object.entries(tabs)
       .map(([k, v]) => button(k, v, k === tab))
       .join("");
@@ -1145,6 +1191,7 @@
       v = id.slice(i + 1);
     if (Object.hasOwn(tabs, a)) return show(a);
     if (a === "close") return dialog.close();
+    if (a === "logout") return ctx.logout();
     if (a === "go") {
       dialog.close();
       ctx.go(target(topics.find((t) => t.key === v)));
@@ -1333,6 +1380,8 @@
     }
   }, 10000);
   window.Study = {
+    resumeSession,
+    endSession,
     online,
     start,
     connect,
